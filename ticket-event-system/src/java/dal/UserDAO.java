@@ -1,5 +1,6 @@
 package dal;
 
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -9,34 +10,66 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import model.User;
 
+/**
+ * Data-access object for authenticating and maintaining users.
+ */
 public class UserDAO extends DBContext {
-    public User login(String user, String pass) {
-        String sql = "SELECT * FROM Users WHERE Username = ? AND Password = ?";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
+
+    /**
+     * Creates the DAO using the shared default database connection.
+     */
+    public UserDAO() {
+        super();
+    }
+
+    /**
+     * Creates the DAO using the supplied database connection.
+     *
+     * @param connection the database connection to use
+     */
+    public UserDAO(final Connection connection) {
+        super();
+        this.connection = connection;
+    }
+
+    /**
+     * Authenticates a user by username and password.
+     *
+     * @param user the username
+     * @param pass the password
+     * @return the matching user, or {@code null} if the credentials are invalid
+     */
+    public User login(final String user, final String pass) {
+        final String sql = "SELECT * FROM Users WHERE Username = ? AND Password = ?";
+        User u = null;
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
             st.setString(1, user);
             st.setString(2, pass);
-            ResultSet rs = st.executeQuery();
-            if (rs.next()) {
-                User u = new User();
-                u.setUserId(rs.getInt("UserId"));
-                u.setUsername(rs.getString("Username"));
-                u.setFullName(rs.getString("FullName"));
-                u.setEmail(rs.getString("Email"));
-                u.setRoleId(rs.getInt("RoleId"));
-                u.setActive(rs.getBoolean("IsActive"));
-                return u;
+            try (ResultSet rs = st.executeQuery()) {
+                if (rs.next()) {
+                    u = new User();
+                    u.setUserId(rs.getInt("UserId"));
+                    u.setUsername(rs.getString("Username"));
+                    u.setFullName(rs.getString("FullName"));
+                    u.setEmail(rs.getString("Email"));
+                    u.setRoleId(rs.getInt("RoleId"));
+                    u.setActive(rs.getBoolean("IsActive"));
+                }
             }
         } catch (SQLException ex) {
             Logger.getLogger(UserDAO.class.getName()).log(Level.SEVERE, null, ex);
         }
-        return null;
+        return u;
     }
 
-    public void updateUser(User u) {
-        String sql = "UPDATE Users SET FullName = ?, Email = ? WHERE UserId = ?";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
+    /**
+     * Updates the display name and email of a user.
+     *
+     * @param u the user carrying the updated values
+     */
+    public void updateUser(final User u) {
+        final String sql = "UPDATE Users SET FullName = ?, Email = ? WHERE UserId = ?";
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
             st.setString(1, u.getFullName());
             st.setString(2, u.getEmail());
             st.setInt(3, u.getUserId());
@@ -46,79 +79,114 @@ public class UserDAO extends DBContext {
         }
     }
 
-    public User getUserById(int id) {
-        String sql = "SELECT * FROM Users WHERE UserId = ?";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
+    /**
+     * Returns the user with the given identifier.
+     *
+     * @param id the user identifier
+     * @return the user, or {@code null} if not found
+     */
+    public User getUserById(final int id) {
+        final String sql = "SELECT * FROM Users WHERE UserId = ?";
+        User u = null;
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
             st.setInt(1, id);
-            ResultSet rs = st.executeQuery();
-            if (rs.next()) {
-                User u = new User();
-                u.setUserId(rs.getInt("UserId"));
-                u.setUsername(rs.getString("Username"));
-                u.setFullName(rs.getString("FullName"));
-                u.setEmail(rs.getString("Email"));
-                u.setRoleId(rs.getInt("RoleId"));
-                u.setActive(rs.getBoolean("IsActive"));
-                return u;
+            try (ResultSet rs = st.executeQuery()) {
+                if (rs.next()) {
+                    u = new User();
+                    u.setUserId(rs.getInt("UserId"));
+                    u.setUsername(rs.getString("Username"));
+                    u.setFullName(rs.getString("FullName"));
+                    u.setEmail(rs.getString("Email"));
+                    u.setRoleId(rs.getInt("RoleId"));
+                    u.setActive(rs.getBoolean("IsActive"));
+                }
             }
         } catch (SQLException ex) {
             Logger.getLogger(UserDAO.class.getName()).log(Level.SEVERE, null, ex);
         }
-        return null;
+        return u;
     }
 
-    public boolean register(String username, String password, String fullName, String email) {
-        String sql = "INSERT INTO Users (Username, Password, FullName, Email, RoleId, IsActive) VALUES (?, ?, ?, ?, 2, 1)";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
+    /**
+     * Registers a new customer account.
+     *
+     * @param username the username
+     * @param password the password
+     * @param fullName the display name
+     * @param email the email address
+     * @return {@code true} if the account was created
+     */
+    @SuppressWarnings("PMD.UseObjectForClearerAPI")
+    public boolean register(final String username, final String password, final String fullName, final String email) {
+        final String sql = "INSERT INTO Users (Username, Password, FullName, Email, RoleId, IsActive) VALUES (?, ?, ?, ?, 2, 1)";
+        boolean success = false;
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
             st.setString(1, username);
             st.setString(2, password);
             st.setString(3, fullName);
             st.setString(4, email);
-            int rows = st.executeUpdate();
-            return rows > 0;
+            success = st.executeUpdate() > 0;
         } catch (SQLException ex) {
             Logger.getLogger(UserDAO.class.getName()).log(Level.SEVERE, null, ex);
         }
-        return false;
+        return success;
     }
 
-    public boolean checkExists(String username) {
-        String sql = "SELECT * FROM Users WHERE Username = ?";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
+    /**
+     * Checks whether a username already exists.
+     *
+     * @param username the username to look up
+     * @return {@code true} if a user with that username exists
+     */
+    public boolean checkExists(final String username) {
+        final String sql = "SELECT * FROM Users WHERE Username = ?";
+        boolean exists = false;
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
             st.setString(1, username);
-            ResultSet rs = st.executeQuery();
-            return rs.next();
-        } catch (SQLException ex) {
-            Logger.getLogger(UserDAO.class.getName()).log(Level.SEVERE, null, ex);
-        }
-        return false;
-    }
-
-    public int getTotalUsers() {
-        String sql = "SELECT COUNT(*) FROM Users";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
-            ResultSet rs = st.executeQuery();
-            if (rs.next()) {
-                return rs.getInt(1);
+            try (ResultSet rs = st.executeQuery()) {
+                if (rs.next()) {
+                    exists = true;
+                }
             }
         } catch (SQLException ex) {
             Logger.getLogger(UserDAO.class.getName()).log(Level.SEVERE, null, ex);
         }
-        return 0;
+        return exists;
     }
 
+    /**
+     * Counts the total number of users.
+     *
+     * @return the number of users
+     */
+    public int getTotalUsers() {
+        final String sql = "SELECT COUNT(*) FROM Users";
+        int total = 0;
+        try (PreparedStatement st = connection.prepareStatement(sql);
+             ResultSet rs = st.executeQuery()) {
+            if (rs.next()) {
+                total = rs.getInt(1);
+            }
+        } catch (SQLException ex) {
+            Logger.getLogger(UserDAO.class.getName()).log(Level.SEVERE, null, ex);
+        }
+        return total;
+    }
+
+    /**
+     * Returns all users, newest first.
+     *
+     * @return the list of users
+     */
+    @SuppressWarnings("PMD.AvoidInstantiatingObjectsInLoops")
+    // A new model instance per DB row is required.
     public List<User> getAllUsers() {
-        List<User> users = new ArrayList<>();
-        String sql = "SELECT UserId, Username, FullName, Email, RoleId, IsActive FROM Users ORDER BY UserId DESC";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
-            ResultSet rs = st.executeQuery();
+        final List<User> users = new ArrayList<>();
+        final String sql = "SELECT UserId, Username, FullName, Email, RoleId, IsActive FROM Users ORDER BY UserId DESC";
+        try (PreparedStatement st = connection.prepareStatement(sql);
+             ResultSet rs = st.executeQuery()) {
             while (rs.next()) {
-                User u = new User();
+                final User u = new User();
                 u.setUserId(rs.getInt("UserId"));
                 u.setUsername(rs.getString("Username"));
                 u.setFullName(rs.getString("FullName"));
@@ -133,10 +201,14 @@ public class UserDAO extends DBContext {
         return users;
     }
 
-    public void addUser(User u) {
-        String sql = "INSERT INTO Users (Username, Password, FullName, Email, RoleId, IsActive) VALUES (?, ?, ?, ?, ?, 1)";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
+    /**
+     * Inserts a new user with the given role.
+     *
+     * @param u the user to insert
+     */
+    public void addUser(final User u) {
+        final String sql = "INSERT INTO Users (Username, Password, FullName, Email, RoleId, IsActive) VALUES (?, ?, ?, ?, ?, 1)";
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
             st.setString(1, u.getUsername());
             st.setString(2, u.getPassword());
             st.setString(3, u.getFullName());
@@ -148,10 +220,14 @@ public class UserDAO extends DBContext {
         }
     }
 
-    public void updateUserByAdmin(User u) {
-        String sql = "UPDATE Users SET FullName = ?, Email = ?, RoleId = ? WHERE UserId = ?";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
+    /**
+     * Updates a user's name, email and role from the admin panel.
+     *
+     * @param u the user carrying the updated values
+     */
+    public void updateUserByAdmin(final User u) {
+        final String sql = "UPDATE Users SET FullName = ?, Email = ?, RoleId = ? WHERE UserId = ?";
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
             st.setString(1, u.getFullName());
             st.setString(2, u.getEmail());
             st.setInt(3, u.getRoleId());
@@ -162,10 +238,15 @@ public class UserDAO extends DBContext {
         }
     }
 
-    public void setUserActive(int userId, boolean active) {
-        String sql = "UPDATE Users SET IsActive = ? WHERE UserId = ?";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
+    /**
+     * Enables or disables a user account.
+     *
+     * @param userId the user identifier
+     * @param active {@code true} to activate, {@code false} to deactivate
+     */
+    public void setUserActive(final int userId, final boolean active) {
+        final String sql = "UPDATE Users SET IsActive = ? WHERE UserId = ?";
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
             st.setBoolean(1, active);
             st.setInt(2, userId);
             st.executeUpdate();

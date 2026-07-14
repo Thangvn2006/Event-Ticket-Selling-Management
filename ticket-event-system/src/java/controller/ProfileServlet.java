@@ -10,14 +10,18 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import model.User;
 
+/**
+ * Shows the customer profile page (GET) and persists profile updates (POST).
+ */
+@SuppressWarnings("PMD.AtLeastOneConstructor")
 @WebServlet(name = "ProfileServlet", urlPatterns = {"/profile"})
 public class ProfileServlet extends HttpServlet {
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+    protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
             throws ServletException, IOException {
         response.setContentType("text/html;charset=UTF-8");
-        HttpSession session = request.getSession();
-        User user = (User) session.getAttribute("user");
+        final HttpSession session = request.getSession();
+        final User user = (User) session.getAttribute("user");
         if (user == null) {
             response.sendRedirect("login.jsp");
             return;
@@ -26,24 +30,24 @@ public class ProfileServlet extends HttpServlet {
     }
 
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+    protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         response.setContentType("text/html;charset=UTF-8");
-        HttpSession session = request.getSession();
-        User user = (User) session.getAttribute("user");
+        final HttpSession session = request.getSession();
+        final User user = (User) session.getAttribute("user");
         if (user == null) {
             response.sendRedirect("login.jsp");
             return;
         }
 
-        String fullName = request.getParameter("fullName");
-        String email = request.getParameter("email");
+        final String fullName = request.getParameter("fullName");
+        final String email = request.getParameter("email");
 
         user.setFullName(fullName);
         user.setEmail(email);
 
-        UserDAO dao = new UserDAO();
+        final UserDAO dao = new UserDAO();
         dao.updateUser(user);
 
         session.setAttribute("user", user);

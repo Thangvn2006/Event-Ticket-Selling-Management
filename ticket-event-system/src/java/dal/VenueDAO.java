@@ -1,5 +1,6 @@
 package dal;
 
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -9,35 +10,68 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import model.Venue;
 
+/**
+ * Data-access object for reading and maintaining venues.
+ */
 public class VenueDAO extends DBContext {
-    public Venue getVenueById(int id) {
-        String sql = "SELECT * FROM Venues WHERE VenueId = ?";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
+
+    /**
+     * Creates the DAO using the shared default database connection.
+     */
+    public VenueDAO() {
+        super();
+    }
+
+    /**
+     * Creates the DAO using the supplied database connection.
+     *
+     * @param connection the database connection to use
+     */
+    public VenueDAO(final Connection connection) {
+        super();
+        this.connection = connection;
+    }
+
+    /**
+     * Returns the venue with the given identifier.
+     *
+     * @param id the venue identifier
+     * @return the venue, or {@code null} if not found
+     */
+    public Venue getVenueById(final int id) {
+        final String sql = "SELECT * FROM Venues WHERE VenueId = ?";
+        Venue v = null;
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
             st.setInt(1, id);
-            ResultSet rs = st.executeQuery();
-            if (rs.next()) {
-                Venue v = new Venue();
-                v.setVenueId(rs.getInt("VenueId"));
-                v.setVenueName(rs.getString("VenueName"));
-                v.setAddress(rs.getString("Address"));
-                v.setCapacity(rs.getInt("Capacity"));
-                return v;
+            try (ResultSet rs = st.executeQuery()) {
+                if (rs.next()) {
+                    v = new Venue();
+                    v.setVenueId(rs.getInt("VenueId"));
+                    v.setVenueName(rs.getString("VenueName"));
+                    v.setAddress(rs.getString("Address"));
+                    v.setCapacity(rs.getInt("Capacity"));
+                }
             }
         } catch (SQLException ex) {
             Logger.getLogger(VenueDAO.class.getName()).log(Level.SEVERE, null, ex);
         }
-        return null;
+        return v;
     }
 
+    /**
+     * Returns all venues stored in the database.
+     *
+     * @return the list of venues
+     */
+    @SuppressWarnings("PMD.AvoidInstantiatingObjectsInLoops")
+    // A new model instance per DB row is required.
     public List<Venue> getAllVenues() {
-        List<Venue> list = new ArrayList<>();
-        String sql = "SELECT * FROM Venues";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
-            ResultSet rs = st.executeQuery();
+        final List<Venue> list = new ArrayList<>();
+        final String sql = "SELECT * FROM Venues";
+        try (PreparedStatement st = connection.prepareStatement(sql);
+             ResultSet rs = st.executeQuery()) {
             while (rs.next()) {
-                Venue v = new Venue();
+                final Venue v = new Venue();
                 v.setVenueId(rs.getInt("VenueId"));
                 v.setVenueName(rs.getString("VenueName"));
                 v.setAddress(rs.getString("Address"));
@@ -50,10 +84,14 @@ public class VenueDAO extends DBContext {
         return list;
     }
 
-    public void addVenue(Venue v) {
-        String sql = "INSERT INTO Venues (VenueName, Address, Capacity) VALUES (?, ?, ?)";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
+    /**
+     * Inserts a new venue.
+     *
+     * @param v the venue to insert
+     */
+    public void addVenue(final Venue v) {
+        final String sql = "INSERT INTO Venues (VenueName, Address, Capacity) VALUES (?, ?, ?)";
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
             st.setString(1, v.getVenueName());
             st.setString(2, v.getAddress());
             st.setInt(3, v.getCapacity());
@@ -63,10 +101,14 @@ public class VenueDAO extends DBContext {
         }
     }
 
-    public void updateVenue(Venue v) {
-        String sql = "UPDATE Venues SET VenueName = ?, Address = ?, Capacity = ? WHERE VenueId = ?";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
+    /**
+     * Updates an existing venue.
+     *
+     * @param v the venue carrying the updated values
+     */
+    public void updateVenue(final Venue v) {
+        final String sql = "UPDATE Venues SET VenueName = ?, Address = ?, Capacity = ? WHERE VenueId = ?";
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
             st.setString(1, v.getVenueName());
             st.setString(2, v.getAddress());
             st.setInt(3, v.getCapacity());
@@ -77,10 +119,14 @@ public class VenueDAO extends DBContext {
         }
     }
 
-    public void deleteVenue(int venueId) {
-        String sql = "DELETE FROM Venues WHERE VenueId = ?";
-        try {
-            PreparedStatement st = connection.prepareStatement(sql);
+    /**
+     * Deletes the venue with the given identifier.
+     *
+     * @param venueId the venue identifier
+     */
+    public void deleteVenue(final int venueId) {
+        final String sql = "DELETE FROM Venues WHERE VenueId = ?";
+        try (PreparedStatement st = connection.prepareStatement(sql)) {
             st.setInt(1, venueId);
             st.executeUpdate();
         } catch (SQLException ex) {

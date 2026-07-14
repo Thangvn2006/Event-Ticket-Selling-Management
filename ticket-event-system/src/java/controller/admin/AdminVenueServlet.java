@@ -9,23 +9,50 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.Venue;
 
+/**
+ * Admin servlet that manages venues (listing, editing, creating and deleting).
+ */
 @WebServlet(name = "AdminVenueServlet", urlPatterns = {"/admin/venues"})
 public class AdminVenueServlet extends HttpServlet {
-    @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        VenueDAO dao = new VenueDAO();
-        String action = request.getParameter("action");
 
-        if ("delete".equals(action)) {
-            int id = Integer.parseInt(request.getParameter("id"));
+    /** Action value for deleting a venue. */
+    private static final String ACTION_DELETE = "delete";
+    /** Action value for editing a venue. */
+    private static final String ACTION_EDIT = "edit";
+    /** Redirect target after a venue operation. */
+    private static final String VENUES_REDIRECT = "venues";
+
+    /**
+     * Creates a new AdminVenueServlet.
+     */
+    @SuppressWarnings("PMD.UnnecessaryConstructor")
+    public AdminVenueServlet() {
+        super();
+    }
+
+    /**
+     * Handles GET requests for listing, editing and deleting venues.
+     *
+     * @param request  the HTTP request
+     * @param response the HTTP response
+     * @throws ServletException if the forward fails
+     * @throws IOException      if an I/O error occurs
+     */
+    @Override
+    protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
+            throws ServletException, IOException {
+        final VenueDAO dao = new VenueDAO();
+        final String action = request.getParameter("action");
+
+        if (ACTION_DELETE.equals(action)) {
+            final int id = Integer.parseInt(request.getParameter("id"));
             dao.deleteVenue(id);
-            response.sendRedirect("venues");
+            response.sendRedirect(VENUES_REDIRECT);
             return;
         }
 
-        if ("edit".equals(action)) {
-            int id = Integer.parseInt(request.getParameter("id"));
+        if (ACTION_EDIT.equals(action)) {
+            final int id = Integer.parseInt(request.getParameter("id"));
             request.setAttribute("editingVenue", dao.getVenueById(id));
         }
 
@@ -33,19 +60,27 @@ public class AdminVenueServlet extends HttpServlet {
         request.getRequestDispatcher("/admin/venue-list.jsp").forward(request, response);
     }
 
+    /**
+     * Handles POST requests for creating or updating a venue.
+     *
+     * @param request  the HTTP request
+     * @param response the HTTP response
+     * @throws ServletException if the forward fails
+     * @throws IOException      if an I/O error occurs
+     */
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+    protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
-        VenueDAO dao = new VenueDAO();
-        String action = request.getParameter("action");
+        final VenueDAO dao = new VenueDAO();
+        final String action = request.getParameter("action");
 
-        Venue v = new Venue();
+        final Venue v = new Venue();
         v.setVenueName(request.getParameter("venueName"));
         v.setAddress(request.getParameter("address"));
         v.setCapacity(Integer.parseInt(request.getParameter("capacity")));
 
-        if ("edit".equals(action)) {
+        if (ACTION_EDIT.equals(action)) {
             v.setVenueId(Integer.parseInt(request.getParameter("id")));
             dao.updateVenue(v);
         } else {

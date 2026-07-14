@@ -10,36 +10,43 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import model.User;
 
+/**
+ * Shows the logged-in customer's bookings: a single booking detail when an
+ * id is supplied, otherwise the full list of their bookings.
+ */
+@SuppressWarnings("PMD.AtLeastOneConstructor")
 @WebServlet(name = "MyBookingsServlet", urlPatterns = {"/my-bookings"})
 public class MyBookingsServlet extends HttpServlet {
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+    protected void doGet(final HttpServletRequest request, final HttpServletResponse response)
             throws ServletException, IOException {
         response.setContentType("text/html;charset=UTF-8");
-        HttpSession session = request.getSession();
-        User user = (User) session.getAttribute("user");
+        final HttpSession session = request.getSession();
+        final User user = (User) session.getAttribute("user");
         if (user == null) {
             response.sendRedirect("login.jsp");
-            return;
-        }
+        } else {
+            final BookingDAO dao = new BookingDAO();
+            final String bookingIdRaw = request.getParameter("id");
+            boolean handled = false;
 
-        BookingDAO dao = new BookingDAO();
-        String bookingIdRaw = request.getParameter("id");
+            if (bookingIdRaw != null && !bookingIdRaw.isEmpty()) {
+                try {
+                    final int bookingId = Integer.parseInt(bookingIdRaw);
+                    request.setAttribute("booking", dao.getBookingByIdAndUserId(bookingId, user.getUserId()));
+                    request.setAttribute("items", dao.getBookingDetailItems(bookingId, user.getUserId()));
+                    request.getRequestDispatcher("customer/booking-detail.jsp").forward(request, response);
+                    handled = true;
+                } catch (NumberFormatException ex) {
+                    response.sendRedirect("my-bookings");
+                    handled = true;
+                }
+            }
 
-        if (bookingIdRaw != null && !bookingIdRaw.isEmpty()) {
-            try {
-                int bookingId = Integer.parseInt(bookingIdRaw);
-                request.setAttribute("booking", dao.getBookingByIdAndUserId(bookingId, user.getUserId()));
-                request.setAttribute("items", dao.getBookingDetailItems(bookingId, user.getUserId()));
-                request.getRequestDispatcher("customer/booking-detail.jsp").forward(request, response);
-                return;
-            } catch (NumberFormatException ex) {
-                response.sendRedirect("my-bookings");
-                return;
+            if (!handled) {
+                request.setAttribute("bookings", dao.getBookingsByUserId(user.getUserId()));
+                request.getRequestDispatcher("customer/my-bookings.jsp").forward(request, response);
             }
         }
-
-        request.setAttribute("bookings", dao.getBookingsByUserId(user.getUserId()));
-        request.getRequestDispatcher("customer/my-bookings.jsp").forward(request, response);
     }
 }

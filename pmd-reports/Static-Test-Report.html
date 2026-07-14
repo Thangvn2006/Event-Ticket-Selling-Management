@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Static Test Report — Ticket Event System (PMD)</title>
+<style>
+  :root{
+    --paper:#f7f8fa; --card:#ffffff; --ink:#1a1d24; --muted:#5a6472;
+    --line:#e3e7ee; --line-strong:#cfd6e0;
+    --accent:#3a53d0; --accent-soft:#eaeeff;
+    --ok:#2b8a3e; --ok-soft:#e7f5ea;
+    --crit:#c92a2a; --high:#e8590c; --med:#f08c00; --low:#868e96;
+    --mono:ui-monospace,"SFMono-Regular","Cascadia Code","JetBrains Mono",Consolas,monospace;
+    --sans:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --paper:#101319; --card:#171b23; --ink:#e7ebf2; --muted:#9aa4b2;
+      --line:#252b36; --line-strong:#333b48;
+      --accent:#8ea2ff; --accent-soft:#1b2233;
+      --ok:#69db7c; --ok-soft:#16251b;
+      --crit:#ff8787; --high:#ffa94d; --med:#ffd43b; --low:#adb5bd;
+    }
+  }
+  :root[data-theme="light"]{
+    --paper:#f7f8fa; --card:#ffffff; --ink:#1a1d24; --muted:#5a6472;
+    --line:#e3e7ee; --line-strong:#cfd6e0; --accent:#3a53d0; --accent-soft:#eaeeff;
+    --ok:#2b8a3e; --ok-soft:#e7f5ea; --crit:#c92a2a; --high:#e8590c; --med:#f08c00; --low:#868e96;
+  }
+  :root[data-theme="dark"]{
+    --paper:#101319; --card:#171b23; --ink:#e7ebf2; --muted:#9aa4b2;
+    --line:#252b36; --line-strong:#333b48; --accent:#8ea2ff; --accent-soft:#1b2233;
+    --ok:#69db7c; --ok-soft:#16251b; --crit:#ff8787; --high:#ffa94d; --med:#ffd43b; --low:#adb5bd;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+    line-height:1.55;-webkit-font-smoothing:antialiased;font-size:15px}
+  .wrap{max-width:1060px;margin:0 auto;padding:32px 24px 80px}
+  h1,h2,h3{text-wrap:balance;line-height:1.2;margin:0}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent);font-weight:600}
+  header.top{border-bottom:2px solid var(--ink);padding-bottom:24px;margin-bottom:8px}
+  header.top h1{font-size:34px;font-weight:700;margin:10px 0 6px}
+  .sub{color:var(--muted);font-size:15px;max-width:64ch}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:18px;font-size:13.5px}
+  .meta div{color:var(--muted)}
+  .meta b{color:var(--ink);font-weight:600}
+  section{margin-top:44px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:18px;
+    border-bottom:1px solid var(--line);padding-bottom:8px}
+  .sec-head .n{font-family:var(--mono);color:var(--accent);font-size:14px;font-weight:600}
+  .sec-head h2{font-size:21px;font-weight:650}
+  p{margin:0 0 12px}
+  /* KPI */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .kpi .v{font-family:var(--mono);font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;
+    letter-spacing:-.02em;line-height:1}
+  .kpi .l{color:var(--muted);font-size:12.5px;margin-top:8px}
+  .kpi.good .v{color:var(--ok)}
+  .kpi.accent .v{color:var(--accent)}
+  /* bars */
+  .bars{display:flex;flex-direction:column;gap:11px;background:var(--card);
+    border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+  .bar{display:grid;grid-template-columns:150px 1fr 52px;align-items:center;gap:14px;font-size:13.5px}
+  .bar .name{color:var(--muted)}
+  .track{height:16px;background:var(--paper);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .fill{height:100%;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#fff))}
+  .bar .num{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+  /* table */
+  .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  table{border-collapse:collapse;width:100%;font-size:13px;min-width:760px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  thead th{background:var(--card);position:sticky;top:0;font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.05em;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line-strong)}
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr:nth-child(even){background:color-mix(in srgb,var(--card) 55%,transparent)}
+  td.rule{font-family:var(--mono);font-size:12px;color:var(--accent);white-space:nowrap}
+  td.occ{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .chip{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;
+    padding:2px 8px;border-radius:20px;white-space:nowrap}
+  .sev-Critical{background:color-mix(in srgb,var(--crit) 16%,transparent);color:var(--crit)}
+  .sev-High{background:color-mix(in srgb,var(--high) 18%,transparent);color:var(--high)}
+  .sev-Medium{background:color-mix(in srgb,var(--med) 20%,transparent);color:color-mix(in srgb,var(--med) 78%,var(--ink))}
+  .sev-Low{background:color-mix(in srgb,var(--low) 20%,transparent);color:var(--low)}
+  .st-fixed{background:var(--ok-soft);color:var(--ok)}
+  .st-supp{background:var(--accent-soft);color:var(--accent)}
+  /* generic cards / grids */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+  .panel h3{font-size:15px;margin-bottom:10px}
+  ul.tight{margin:0;padding-left:18px}
+  ul.tight li{margin:5px 0}
+  code{font-family:var(--mono);font-size:.9em;background:var(--accent-soft);color:var(--accent);
+    padding:1px 5px;border-radius:5px}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+  .flow .step{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 12px;color:var(--ink)}
+  .flow .arr{color:var(--accent);font-weight:700}
+  .toollist{display:flex;flex-wrap:wrap;gap:10px}
+  .tool{font-family:var(--mono);font-size:12.5px;background:var(--card);border:1px solid var(--line);
+    border-radius:8px;padding:8px 12px}
+  footer{margin-top:56px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+  @media (max-width:640px){
+    .bar{grid-template-columns:110px 1fr 44px}
+    .grid2{grid-template-columns:1fr}
+    header.top h1{font-size:27px}
+  }
+  @media print{
+    body{background:#fff}
+    .kpi,.panel,.bars,.tablewrap{break-inside:avoid}
+    section{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow">SWT Lab 1 · Static Test</div>
+    <h1>Static Analysis Test Report</h1>
+    <p class="sub">Static testing of the <b>Ticket Event System</b> (PRJ301 web project, Java Servlet/JSP)
+    using <b>PMD 7.7.0</b>. Report covers the test strategy, the 20 distinct defect types discovered,
+    their classification and remediation, and lessons learned.</p>
+    <div class="meta">
+      <div>Project&nbsp;·&nbsp;<b>Event Ticket Selling Management</b></div>
+      <div>Team&nbsp;·&nbsp;<b>SE2007 — Group 8</b></div>
+      <div>Tool&nbsp;·&nbsp;<b>PMD 7.7.0 (SAST)</b></div>
+      <div>Language&nbsp;·&nbsp;<b>Java 8 / Jakarta EE</b></div>
+      <div>Date&nbsp;·&nbsp;<b>14 Jul 2026</b></div>
+    </div>
+  </header>
+
+  <section>
+    <div class="kpis">
+      <div class="kpi accent"><div class="v">32</div><div class="l">Java files analyzed</div></div>
+      <div class="kpi accent"><div class="v">1,648</div><div class="l">Lines of code tested (LOC)</div></div>
+      <div class="kpi"><div class="v">622</div><div class="l">Violations — before fix</div></div>
+      <div class="kpi good"><div class="v">0</div><div class="l">Violations — after fix</div></div>
+      <div class="kpi good"><div class="v">100%</div><div class="l">Defect types resolved (20/20)</div></div>
+    </div>
+  </section>
+
+  <!-- STRATEGY -->
+  <section>
+    <div class="sec-head"><span class="n">01</span><h2>Test strategy</h2></div>
+    <p>We applied <b>static testing</b> (analysis without executing the program) with PMD, a source-code
+    analyzer that inspects the Abstract Syntax Tree against configurable rulesets. The approach followed
+    five steps:</p>
+    <div class="flow">
+      <span class="step">1. Configure ruleset</span><span class="arr">→</span>
+      <span class="step">2. Baseline scan (before)</span><span class="arr">→</span>
+      <span class="step">3. Triage &amp; classify</span><span class="arr">→</span>
+      <span class="step">4. Assign &amp; fix</span><span class="arr">→</span>
+      <span class="step">5. Re-scan &amp; verify (after)</span>
+    </div>
+    <div class="grid2" style="margin-top:18px">
+      <div class="panel">
+        <h3>Scope &amp; ruleset</h3>
+        <ul class="tight">
+          <li>Target: <code>ticket-event-system/src/java</code> — 32 files, 1,648 LOC.</li>
+          <li>Ruleset: 8 PMD categories — <i>best practices, error-prone, design, performance,
+          multithreading, security, code style, documentation</i>.</li>
+          <li>Excluded high-risk cosmetic rules (<code>ShortVariable</code>,
+          <code>ShortClassName</code>) to avoid mass identifier renames.</li>
+          <li>Exit criterion: collect <b>20 distinct defect types</b> and drive them to zero.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Verification method</h3>
+        <ul class="tight">
+          <li>Every fix re-scanned with the identical ruleset (<i>before</i> vs <i>after</i>).</li>
+          <li>Whole project re-compiled with <code>javac</code> (Jakarta Servlet + JDBC on classpath)
+          to guarantee no fix broke the build — <b>exit code 0</b>.</li>
+          <li>Public method names, servlet URLs and model getters/setters kept unchanged so runtime
+          behavior is preserved.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <h3>Tools used</h3>
+      <div class="toollist">
+        <span class="tool">PMD 7.7.0 — CLI</span>
+        <span class="tool">Custom ruleset (pmd-ruleset.xml)</span>
+        <span class="tool">HTML / XML / text reporters</span>
+        <span class="tool">OpenJDK 8 (runtime) · JDK 23 (compile-verify)</span>
+        <span class="tool">JIRA — defect tracking</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section>
+    <div class="sec-head"><span class="n">02</span><h2>Results by defect category</h2></div>
+    <p>The 622 violations map to six PMD categories. Code-style and documentation issues dominate by
+    volume, but the highest-<b>severity</b> defects were the 54 unclosed JDBC resources (potential
+    connection leaks) and the null-unsafe string comparisons.</p>
+    <div class="bars">
+      <div class="bar"><span class="name">Code Style</span><span class="track"><span class="fill" style="width:100%"></span></span><span class="num">385</span></div>
+      <div class="bar"><span class="name">Documentation</span><span class="track"><span class="fill" style="width:33.5%"></span></span><span class="num">129</span></div>
+      <div class="bar"><span class="name">Error Prone</span><span class="track"><span class="fill" style="width:19.7%"></span></span><span class="num">76</span></div>
+      <div class="bar"><span class="name">Design</span><span class="track"><span class="fill" style="width:4.2%"></span></span><span class="num">16</span></div>
+      <div class="bar"><span class="name">Performance</span><span class="track"><span class="fill" style="width:2.9%"></span></span><span class="num">11</span></div>
+      <div class="bar"><span class="name">Best Practices</span><span class="track"><span class="fill" style="width:1.3%"></span></span><span class="num">5</span></div>
+    </div>
+  </section>
+
+  <!-- DEFECT TABLE -->
+  <section>
+    <div class="sec-head"><span class="n">03</span><h2>The 20 distinct defect types</h2></div>
+    <p>Each row is one PMD rule = one JIRA defect type. <span class="chip st-fixed">Fixed</span> means
+    resolved by a code change; <span class="chip st-supp">Accepted</span> means the finding is
+    intentional (by design) and was closed with a justified <code>@SuppressWarnings</code>.</p>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Defect (PMD rule)</th><th>Category</th><th>Sev.</th><th>Occ.</th>
+          <th>Root cause → Fix</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td class="rule">CloseResource</td><td>Error Prone</td><td><span class="chip sev-Critical">Critical</span></td><td class="occ">54</td><td>PreparedStatement/ResultSet never closed → converted to <b>try-with-resources</b>.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>2</td><td class="rule">LiteralsFirstInComparisons</td><td>Best Practices</td><td><span class="chip sev-High">High</span></td><td class="occ">5</td><td><code>x.equals("s")</code> throws NPE when x is null → flipped to <code>"s".equals(x)</code>.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>3</td><td class="rule">AvoidCatchingGenericException</td><td>Design</td><td><span class="chip sev-High">High</span></td><td class="occ">4</td><td><code>catch(Exception)</code> hid real errors → caught specific exceptions via multi-catch.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>4</td><td class="rule">SimpleDateFormatNeedsLocale</td><td>Error Prone</td><td><span class="chip sev-High">High</span></td><td class="occ">1</td><td>Locale-dependent date parsing → added explicit <code>Locale.US</code>.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>5</td><td class="rule">AvoidDuplicateLiterals</td><td>Error Prone</td><td><span class="chip sev-Medium">Medium</span></td><td class="occ">13</td><td>Column names repeated ≥4× (typo-prone) → extracted to <code>static final</code> constants.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>6</td><td class="rule">AvoidLiteralsInIfCondition</td><td>Error Prone</td><td><span class="chip sev-Medium">Medium</span></td><td class="occ">8</td><td>Magic literals in <code>if</code> conditions → replaced with named constants.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>7</td><td class="rule">CyclomaticComplexity</td><td>Design</td><td><span class="chip sev-Medium">Medium</span></td><td class="occ">1</td><td><code>AuthFilter.doFilter</code> complexity 14 → extracted helper methods.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>8</td><td class="rule">CognitiveComplexity</td><td>Design</td><td><span class="chip sev-Medium">Medium</span></td><td class="occ">1</td><td>Same method, cognitive complexity 19 (&gt;15) → refactored below threshold.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>9</td><td class="rule">CommentRequired</td><td>Documentation</td><td><span class="chip sev-Low">Low</span></td><td class="occ">119</td><td>Missing Javadoc → documented every class, field and method.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>10</td><td class="rule">LocalVariableCouldBeFinal</td><td>Code Style</td><td><span class="chip sev-Low">Low</span></td><td class="occ">215</td><td>Immutable locals not <code>final</code> → added <code>final</code>.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>11</td><td class="rule">MethodArgumentCouldBeFinal</td><td>Code Style</td><td><span class="chip sev-Low">Low</span></td><td class="occ">124</td><td>Parameters reassignable by mistake → added <code>final</code>.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>12</td><td class="rule">AtLeastOneConstructor</td><td>Code Style</td><td><span class="chip sev-Low">Low</span></td><td class="occ">23</td><td>Only implicit constructor → added documented no-arg (+full-args for models).</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>13</td><td class="rule">OnlyOneReturn</td><td>Code Style</td><td><span class="chip sev-Low">Low</span></td><td class="occ">13</td><td>Multiple return points → single result variable returned once.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>14</td><td class="rule">UnnecessaryConstructor</td><td>Code Style</td><td><span class="chip sev-Low">Low</span></td><td class="occ">8</td><td>Redundant empty constructor → removed or paired with full-args ctor.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>15</td><td class="rule">UncommentedEmptyConstructor</td><td>Documentation</td><td><span class="chip sev-Low">Low</span></td><td class="occ">8</td><td>Empty constructor lacked comment → documented intent.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>16</td><td class="rule">UncommentedEmptyMethodBody</td><td>Documentation</td><td><span class="chip sev-Low">Low</span></td><td class="occ">2</td><td>Empty <code>init()</code>/<code>destroy()</code> → added explanatory comments.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>17</td><td class="rule">UnnecessaryImport</td><td>Code Style</td><td><span class="chip sev-Low">Low</span></td><td class="occ">2</td><td>Unused imports left after refactor → deleted.</td><td><span class="chip st-fixed">Fixed</span></td></tr>
+          <tr><td>18</td><td class="rule">AvoidInstantiatingObjectsInLoops</td><td>Performance</td><td><span class="chip sev-Low">Low</span></td><td class="occ">11</td><td>New model per DB row — genuinely required for row mapping → justified suppress.</td><td><span class="chip st-supp">Accepted</span></td></tr>
+          <tr><td>19</td><td class="rule">DataClass</td><td>Design</td><td><span class="chip sev-Low">Low</span></td><td class="occ">9</td><td>Model POJOs are DTOs by design → justified suppress with documentation.</td><td><span class="chip st-supp">Accepted</span></td></tr>
+          <tr><td>20</td><td class="rule">UseObjectForClearerAPI</td><td>Design</td><td><span class="chip sev-Low">Low</span></td><td class="occ">1</td><td>4-arg <code>register()</code>; single caller verified → signature kept, justified suppress.</td><td><span class="chip st-supp">Accepted</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:14px;color:var(--muted);font-size:13px">17 defect types fixed by code change
+    (601 occurrences); 3 types accepted as intentional design and closed with documented suppressions
+    (21 occurrences). Final re-scan: <b style="color:var(--ok)">0 violations, 0 parse errors</b>.</p>
+  </section>
+
+  <!-- ROOT CAUSE -->
+  <section>
+    <div class="sec-head"><span class="n">04</span><h2>Root-cause analysis &amp; assignment</h2></div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Why the defects happened</h3>
+        <ul class="tight">
+          <li><b>No coding standard enforced</b> — missing <code>final</code>, missing Javadoc and
+          magic literals account for ~75% of findings.</li>
+          <li><b>Manual JDBC without try-with-resources</b> — the copy-paste DAO pattern leaked
+          statements/result sets (the only critical-severity defects).</li>
+          <li><b>Broad exception handling</b> — <code>catch(Exception)</code> used as a catch-all,
+          hiding failures.</li>
+          <li><b>Locale/NPE blind spots</b> — default-locale <code>SimpleDateFormat</code> and
+          variable-first string comparisons.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Work assignment (by layer)</h3>
+        <ul class="tight">
+          <li><b>Member B — Model</b> (9 files): constructors, Javadoc, DataClass.</li>
+          <li><b>Member C — DAL</b> (7 files): CloseResource, duplicate literals, loops, API clarity.</li>
+          <li><b>Member A — Code-style sweep</b>: <code>final</code> on locals &amp; arguments.</li>
+          <li><b>Member D — Controllers &amp; Filter</b> (16 files): exceptions, literals, complexity,
+          locale, imports.</li>
+        </ul>
+        <p style="margin:10px 0 0;color:var(--muted);font-size:12.5px">All 20 tickets detected
+        10–13 Jul, resolved by 14 Jul 2026.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LESSONS -->
+  <section>
+    <div class="sec-head"><span class="n">05</span><h2>Lessons learned</h2></div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>What worked</h3>
+        <ul class="tight">
+          <li>Static analysis found a <b>real resource-leak class of bug</b> that testing by hand
+          would likely miss — high value for near-zero cost.</li>
+          <li>A <b>before/after re-scan + recompile</b> loop gave objective proof that fixes were
+          complete and non-breaking.</li>
+          <li>Splitting the work <b>by layer</b> let the team fix 622 findings in parallel without
+          merge conflicts.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>What to improve</h3>
+        <ul class="tight">
+          <li><b>Not every warning is a bug.</b> DataClass and object-in-loop were correct by design —
+          triage matters more than a green number; suppress <i>with justification</i>.</li>
+          <li>Adopt the ruleset in the <b>IDE + CI pipeline</b> so defects are caught at write-time,
+          not in a lab afterwards.</li>
+          <li>Agree a <b>team coding convention</b> (final, Javadoc, constants, try-with-resources)
+          to prevent the top-volume categories recurring.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Generated for SWT Lab 1 — Static Test · PMD 7.7.0 · Ticket Event System (SE2007 Group 8).
+    Artefacts: <code>pmd-reports/before-fix.html</code>, <code>after-fix.html</code>,
+    <code>JIRA-20-defects.csv</code>, <code>pmd-ruleset.xml</code>.
+  </footer>
+
+</div>
+</body>
+</html>

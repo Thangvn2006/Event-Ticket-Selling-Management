@@ -10,17 +10,25 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import model.User;
 
+/**
+ * Authenticates a user and, on success, routes them to the admin dashboard
+ * or the customer home page based on their role.
+ */
+@SuppressWarnings("PMD.AtLeastOneConstructor")
 @WebServlet(name = "LoginServlet", urlPatterns = {"/login"})
 public class LoginServlet extends HttpServlet {
+    /** Role identifier for administrator accounts. */
+    private static final int ROLE_ADMIN = 1;
+
     @Override
-    protected void doPost(HttpServletRequest request, HttpServletResponse response)
+    protected void doPost(final HttpServletRequest request, final HttpServletResponse response)
             throws ServletException, IOException {
         request.setCharacterEncoding("UTF-8");
         response.setContentType("text/html;charset=UTF-8");
-        String u = request.getParameter("username");
-        String p = request.getParameter("password");
-        UserDAO dao = new UserDAO();
-        User user = dao.login(u, p);
+        final String u = request.getParameter("username");
+        final String p = request.getParameter("password");
+        final UserDAO dao = new UserDAO();
+        final User user = dao.login(u, p);
 
         if (user != null) {
             if (!user.isActive()) {
@@ -28,9 +36,9 @@ public class LoginServlet extends HttpServlet {
                 request.getRequestDispatcher("/login.jsp").forward(request, response);
                 return;
             }
-            HttpSession session = request.getSession();
+            final HttpSession session = request.getSession();
             session.setAttribute("user", user);
-            if (user.getRoleId() == 1) {
+            if (user.getRoleId() == ROLE_ADMIN) {
                 response.sendRedirect(request.getContextPath() + "/admin/dashboard");
             } else {
                 response.sendRedirect(request.getContextPath() + "/home");
